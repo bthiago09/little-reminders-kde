@@ -8,7 +8,10 @@ It sits in your panel as two small countdowns. When one runs out you get a notif
 
 ## Features
 - Two independent timers, shown in whole minutes. The countdown switches to `m:ss` only during the last minute, so it doesn't catch your eye.
-- One notification per reminder, with a **Done** button.
+- A popup with *Drank* / *Stood up*, *snooze* and *pause* for each reminder.
+- A daily glass counter, with an optional goal and progress bar. It resets at midnight.
+- Notifications with **Done** and **Snooze** buttons.
+- When both reminders are due within a few minutes of each other, you get **one** alert instead of two.
 - An overdue reminder **doesn't restart by itself**: the next cycle begins only when you confirm.
 - Suspending the PC for a while restarts the *stand up* timer, since you've obviously left the desk.
 - Timers survive Plasma restarts and reboots.
@@ -17,10 +20,13 @@ It sits in your panel as two small countdowns. When one runs out you get a notif
 ## Usage
 | Action | Result |
 |---|---|
-| Left click on a reminder | Done: restart its timer |
+| Left click on a reminder | Open the popup |
+| Left click on a **red** (overdue) reminder | Done: restart its timer |
 | Middle click on a reminder | Pause / resume |
-| **Done** in the notification | Restart that timer |
-| Hover | Tooltip with the next due times |
+| **Done** / **Snooze** in the notification | Restart / postpone that timer (both, if the alert was merged) |
+| Hover | Tooltip with the next due times and today's glasses |
+
+Each *Drank* (in the popup, on the red icon or in the notification) adds one glass. Use **−/+** in the popup to fix the count.
 
 **Settings** (right click → *Configure Little Reminders…*):
 
@@ -29,6 +35,9 @@ It sits in your panel as two small countdowns. When one runs out you get a notif
 | Language (Automatic / English / Português) | Automatic |
 | Water interval | 45 min |
 | Stand-up interval | 50 min |
+| Snooze for | 5 min |
+| Merge alerts due within (0 = never) | 5 min |
+| Daily glass goal | on, 8 glasses |
 | Always show seconds (`mm:ss`) | off |
 | Suspend time that resets *stand up* | 5 min |
 
@@ -38,7 +47,7 @@ The *Automatic* language follows the system's interface language, and falls back
 Requires KDE Plasma 6. Nothing to compile.
 
 ```bash
-git clone <repo-url> little-reminders-kde
+git clone https://github.com/bthiago09/little-reminders-kde.git
 cd little-reminders-kde
 kpackagetool6 -t Plasma/Applet -i .
 ```
@@ -50,7 +59,7 @@ To update after pulling changes, run `kpackagetool6 -t Plasma/Applet -u .` and t
 To uninstall, run `kpackagetool6 -t Plasma/Applet -r com.thigas.littlereminders`.
 
 ## Roadmap
-- **v2:** a popup with *drank* / *stood up* / *snooze 5 min*, one merged alert when both reminders are due close together, and a daily glass counter.
+- ~~**v2:** popup, snooze, merged alerts and a daily glass counter.~~ ✅
 - **v3:** no notifications over fullscreen apps, idle detection without suspend, and statistics.
 
 ## Contributing
@@ -69,7 +78,10 @@ Ele fica no painel como duas contagens regressivas pequenas. Quando uma acaba, c
 
 ### Recursos
 - Dois timers independentes, mostrados em minutos inteiros. A contagem só passa para `m:ss` no último minuto, para não chamar atenção.
-- Uma notificação por lembrete, com o botão **Feito**.
+- Um popup com *Bebi* / *Levantei*, *adiar* e *pausar* para cada lembrete.
+- Um contador de copos do dia, com meta opcional e barra de progresso. Ele zera à meia-noite.
+- Notificações com os botões **Feito** e **Adiar**.
+- Quando os dois lembretes vencem com poucos minutos de diferença, chega **um** aviso só, em vez de dois.
 - Um lembrete vencido **não reinicia sozinho**: o próximo ciclo só começa quando você confirma.
 - Suspender o PC por um tempo reinicia o timer de *levantar*, já que você obviamente saiu da mesa.
 - Os timers continuam depois de reiniciar o Plasma ou o PC.
@@ -78,10 +90,13 @@ Ele fica no painel como duas contagens regressivas pequenas. Quando uma acaba, c
 ### Uso
 | Ação | Resultado |
 |---|---|
-| Clique esquerdo num lembrete | Feito: reinicia o timer |
+| Clique esquerdo num lembrete | Abre o popup |
+| Clique esquerdo num lembrete **vermelho** (vencido) | Feito: reinicia o timer |
 | Clique do meio num lembrete | Pausa / retoma |
-| **Feito** na notificação | Reinicia aquele timer |
-| Passar o mouse | Tooltip com os próximos horários |
+| **Feito** / **Adiar** na notificação | Reinicia / adia aquele timer (os dois, se o aviso foi agrupado) |
+| Passar o mouse | Tooltip com os próximos horários e os copos do dia |
+
+Cada *Bebi* (no popup, no ícone vermelho ou na notificação) soma um copo. Use o **−/+** do popup para corrigir a contagem.
 
 **Configurações** (botão direito → *Configurar Little Reminders…*):
 
@@ -90,6 +105,9 @@ Ele fica no painel como duas contagens regressivas pequenas. Quando uma acaba, c
 | Idioma (Automático / English / Português) | Automático |
 | Intervalo da água | 45 min |
 | Intervalo para levantar | 50 min |
+| Adiar por | 5 min |
+| Agrupar avisos com até (0 = nunca) | 5 min |
+| Meta diária de copos | ligada, 8 copos |
 | Sempre mostrar segundos (`mm:ss`) | desligado |
 | Tempo de suspensão que zera o *levantar* | 5 min |
 
@@ -99,7 +117,7 @@ O idioma *Automático* segue o idioma da interface do sistema e usa inglês quan
 Precisa do KDE Plasma 6. Não há nada para compilar.
 
 ```bash
-git clone <url-do-repo> little-reminders-kde
+git clone https://github.com/bthiago09/little-reminders-kde.git
 cd little-reminders-kde
 kpackagetool6 -t Plasma/Applet -i .
 ```
@@ -111,7 +129,7 @@ Para atualizar depois de baixar mudanças, rode `kpackagetool6 -t Plasma/Applet 
 Para desinstalar, rode `kpackagetool6 -t Plasma/Applet -r com.thigas.littlereminders`.
 
 ### Próximas versões
-- **v2:** popup com *bebi* / *levantei* / *adiar 5 min*, um aviso só quando os dois lembretes vencem perto um do outro, e contador de copos do dia.
+- ~~**v2:** popup, adiar, avisos agrupados e contador de copos do dia.~~ ✅
 - **v3:** sem notificações sobre apps em tela cheia, detecção de ausência sem suspender o PC e estatísticas.
 
 ### Contribuindo

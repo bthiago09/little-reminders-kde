@@ -10,6 +10,10 @@ KCM.SimpleKCM {
     property string cfg_language
     property alias cfg_waterIntervalMin: waterSpin.value
     property alias cfg_standIntervalMin: standSpin.value
+    property alias cfg_snoozeMin: snoozeSpin.value
+    property alias cfg_groupWindowMin: groupSpin.value
+    property alias cfg_glassGoalEnabled: goalCheck.checked
+    property alias cfg_glassGoal: goalSpin.value
     property alias cfg_showSeconds: showSecondsCheck.checked
     property alias cfg_idleResetMin: idleSpin.value
 
@@ -31,7 +35,10 @@ KCM.SimpleKCM {
             onActivated: index => page.cfg_language = Strings.languages[index]
         }
 
-        Item { Kirigami.FormData.isSection: true }
+        Kirigami.Separator {
+            Kirigami.FormData.isSection: true
+            Kirigami.FormData.label: page.tr("sectionReminders")
+        }
 
         QQC2.SpinBox {
             id: waterSpin
@@ -47,11 +54,47 @@ KCM.SimpleKCM {
             to: 480
         }
 
-        Item { Kirigami.FormData.isSection: true }
+        QQC2.SpinBox {
+            id: snoozeSpin
+            Kirigami.FormData.label: page.tr("snoozeFor")
+            from: 1
+            to: 120
+        }
+
+        QQC2.SpinBox {
+            id: groupSpin
+            Kirigami.FormData.label: page.tr("groupWindow")
+            from: 0
+            to: 60
+            QQC2.ToolTip.text: page.tr("groupWindowHint")
+            QQC2.ToolTip.visible: hovered
+        }
+
+        Kirigami.Separator {
+            Kirigami.FormData.isSection: true
+            Kirigami.FormData.label: page.tr("sectionGlasses")
+        }
+
+        QQC2.CheckBox {
+            id: goalCheck
+            text: page.tr("glassGoalEnabled")
+        }
+
+        QQC2.SpinBox {
+            id: goalSpin
+            Kirigami.FormData.label: page.tr("glassGoal")
+            enabled: goalCheck.checked
+            from: 1
+            to: 50
+        }
+
+        Kirigami.Separator {
+            Kirigami.FormData.isSection: true
+            Kirigami.FormData.label: page.tr("sectionPanel")
+        }
 
         QQC2.CheckBox {
             id: showSecondsCheck
-            Kirigami.FormData.label: page.tr("panel")
             text: page.tr("alwaysSeconds")
         }
 

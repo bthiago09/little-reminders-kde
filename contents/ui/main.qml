@@ -4,6 +4,7 @@ import org.kde.plasma.plasmoid
 import org.kde.kirigami as Kirigami
 import org.kde.notification
 import "strings.js" as Strings
+import "timefmt.js" as TimeFmt
 
 PlasmoidItem {
     id: root
@@ -38,18 +39,26 @@ PlasmoidItem {
         // Already notified this cycle; prevents a notification every tick.
         property bool notified: false
         // The open Notification object, if any, so a reset can close it.
+        // A merged notification is shared by both reminders.
         property var notification: null
+        // Interval the current cycle was started with; 0 until loaded.
+        property int appliedInterval: 0
 
         readonly property real remaining: paused ? pausedRemaining : dueAt - root.now
         readonly property bool overdue: !paused && remaining <= 0
 
-        // Only fires on a real change (not on initial binding), so pressing
-        // Apply without touching the interval doesn't reset the timer.
-        onIntervalMinChanged: root.reset(this)
+        // Restart only when the user really changed the interval. The binding
+        // to the config also "changes" at startup (from the default above to
+        // the configured value), which must not reset a running timer.
+        onIntervalMinChanged: {
+            if (appliedInterval > 0 && intervalMin !== appliedInterval) {
+                root.reset(this);
+            }
+        }
     }
 
     Reminder {
-        id: water
+        id: waterReminder
         key: "water"
         titleKey: "waterTitle"
         notifyKey: "waterNotify"
@@ -57,31 +66,78 @@ PlasmoidItem {
     }
 
     Reminder {
-        id: stand
+        id: standReminder
         key: "stand"
         titleKey: "standTitle"
         notifyKey: "standNotify"
         intervalMin: root.cfg.standIntervalMin
     }
 
+    // Exposed as properties (ids aren't visible outside this file) for PopupView.
+    readonly property QtObject water: waterReminder
+    readonly property QtObject stand: standReminder
     readonly property var reminders: [water, stand]
+
+    // ---- Glass counter -------------------------------------------------
+
+    property int glassCount: 0
+    // Local day (yyyy-MM-dd) the count belongs to; a new day starts at zero.
+    property string glassDate: ""
+
+    function today() {
+        return Qt.formatDate(new Date(), "yyyy-MM-dd");
+    }
+
+    function saveGlasses() {
+        cfg.glassesState = JSON.stringify({ date: glassDate, count: glassCount });
+    }
+
+    function loadGlasses() {
+        let s = null;
+        try {
+            s = JSON.parse(cfg.glassesState || "null");
+        } catch (e) {
+            s = null;
+        }
+        glassDate = today();
+        glassCount = s && s.date === glassDate ? (s.count || 0) : 0;
+    }
+
+    function rollOverDay() {
+        if (glassDate !== today()) {
+            glassDate = today();
+            glassCount = 0;
+            saveGlasses();
+        }
+    }
+
+    function addGlass(delta) {
+        rollOverDay();
+        glassCount = Math.max(0, glassCount + delta);
+        saveGlasses();
+    }
+
+    function glassText() {
+        return cfg.glassGoalEnabled ? glassCount + " / " + cfg.glassGoal : "" + glassCount;
+    }
 
     // ---- Actions -------------------------------------------------------
 
     // State is persisted so a plasmashell restart keeps the timers running.
     function save(r) {
-        root.cfg[r.key + "State"] = JSON.stringify({
+        cfg[r.key + "State"] = JSON.stringify({
             dueAt: r.dueAt,
             paused: r.paused,
             pausedRemaining: r.pausedRemaining,
-            notified: r.notified
+            notified: r.notified,
+            interval: r.appliedInterval
         });
     }
 
     function load(r) {
         let s = null;
         try {
-            s = JSON.parse(root.cfg[r.key + "State"] || "null");
+            s = JSON.parse(cfg[r.key + "State"] || "null");
         } catch (e) {
             s = null;
         }
@@ -93,6 +149,12 @@ PlasmoidItem {
         r.paused = !!s.paused;
         r.pausedRemaining = s.pausedRemaining || 0;
         r.notified = !!s.notified;
+        // State saved by v1 has no interval; assume it matches the config.
+        r.appliedInterval = s.interval || r.intervalMin;
+        // The interval may have changed while the widget wasn't running.
+        if (r.appliedInterval !== r.intervalMin) {
+            reset(r);
+        }
     }
 
     function closeNotification(r) {
@@ -102,10 +164,17 @@ PlasmoidItem {
         }
     }
 
+    // Starts a fresh cycle. Used internally too (interval change, suspend),
+    // so it must not count anything; user confirmations go through markDone.
     function reset(r) {
+        r.appliedInterval = r.intervalMin;
+        startCycle(r, r.intervalMin);
+    }
+
+    function startCycle(r, minutes) {
         const t = Date.now();
-        root.now = t;
-        r.dueAt = t + r.intervalMin * 60000;
+        now = t;
+        r.dueAt = t + minutes * 60000;
         r.paused = false;
         r.pausedRemaining = 0;
         r.notified = false;
@@ -113,9 +182,21 @@ PlasmoidItem {
         save(r);
     }
 
+    // The user confirmed they did it.
+    function markDone(r) {
+        reset(r);
+        if (r === water) {
+            addGlass(1);
+        }
+    }
+
+    function snooze(r) {
+        startCycle(r, cfg.snoozeMin);
+    }
+
     function togglePause(r) {
         const t = Date.now();
-        root.now = t;
+        now = t;
         if (r.paused) {
             r.dueAt = t + r.pausedRemaining;
             r.paused = false;
@@ -126,18 +207,51 @@ PlasmoidItem {
         save(r);
     }
 
-    function notify(r) {
-        r.notified = true;
-        save(r);
-        closeNotification(r);
-        r.notification = notificationComponent.createObject(root, {
-            reminder: r,
-            title: tr(r.notifyKey),
-            text: tr("notifyBody")
-        });
-        r.notification.sendEvent();
+    function activate(r) {
+        if (r.overdue) {
+            markDone(r);
+        } else {
+            expanded = !expanded;
+        }
     }
 
+    // Sends one notification for all of `due`. With two reminders it shows
+    // the merged text, and its buttons act on both.
+    function notify(due) {
+        for (const r of due) {
+            r.notified = true;
+            closeNotification(r);
+            save(r);
+        }
+        const n = notificationComponent.createObject(root, {
+            targets: due,
+            title: due.length > 1 ? tr("bothNotify") : tr(due[0].notifyKey),
+            text: tr("notifyBody")
+        });
+        for (const r of due) {
+            r.notification = n;
+        }
+        n.sendEvent();
+    }
+
+    // Reminders that just became due, plus any active one due within the
+    // merge window, which is pulled to now so both alerts become one.
+    function collectDue() {
+        const due = reminders.filter(r => r.overdue && !r.notified);
+        if (due.length === 0 || cfg.groupWindowMin <= 0) {
+            return due;
+        }
+        for (const r of reminders) {
+            if (due.indexOf(r) < 0 && !r.paused && !r.overdue
+                    && r.remaining <= cfg.groupWindowMin * 60000) {
+                r.dueAt = now;
+                due.push(r);
+            }
+        }
+        return due;
+    }
+
+    // Tooltip line: absolute time ("at 16:10").
     function statusText(r) {
         let status;
         if (r.paused) {
@@ -150,12 +264,25 @@ PlasmoidItem {
         return tr(r.titleKey) + ": " + status;
     }
 
+    // Popup line: relative time ("in 28 min", "2 min overdue").
+    function popupStatus(r) {
+        if (r.paused) {
+            return tr("paused");
+        }
+        if (r.overdue) {
+            const over = TimeFmt.minutesOver(r.remaining);
+            return over < 1 ? tr("dueNow") : tr("overdueFor", over);
+        }
+        return tr("inMin", TimeFmt.minutesLeft(r.remaining));
+    }
+
     Component {
         id: notificationComponent
 
         Notification {
             id: notif
-            property QtObject reminder
+            // Reminders this notification is about (one, or both if merged).
+            property var targets: []
 
             // Generic Plasma event: a custom eventId would need a .notifyrc
             // file installed system-wide, which a plasmoid package can't ship.
@@ -169,13 +296,19 @@ PlasmoidItem {
             actions: [
                 NotificationAction {
                     label: root.tr("done")
-                    onActivated: root.reset(notif.reminder)
+                    onActivated: notif.targets.forEach(r => root.markDone(r))
+                },
+                NotificationAction {
+                    label: root.tr("snoozeNotify", root.cfg.snoozeMin)
+                    onActivated: notif.targets.forEach(r => root.snooze(r))
                 }
             ]
 
             onClosed: {
-                if (notif.reminder && notif.reminder.notification === notif) {
-                    notif.reminder.notification = null;
+                for (const r of notif.targets) {
+                    if (r.notification === notif) {
+                        r.notification = null;
+                    }
                 }
                 notif.destroy();
             }
@@ -197,13 +330,14 @@ PlasmoidItem {
             // Timers don't fire during suspend, so a big gap between ticks
             // means the PC was asleep: you've certainly stood up by now.
             if (gap > root.cfg.idleResetMin * 60000) {
-                root.reset(stand);
+                root.reset(root.stand);
             }
 
-            for (const r of root.reminders) {
-                if (r.overdue && !r.notified) {
-                    root.notify(r);
-                }
+            root.rollOverDay();
+
+            const due = root.collectDue();
+            if (due.length > 0) {
+                root.notify(due);
             }
         }
     }
@@ -211,6 +345,7 @@ PlasmoidItem {
     Component.onCompleted: {
         load(water);
         load(stand);
+        loadGlasses();
         // After a reboot or a long time off there's no tick gap to detect,
         // so apply the same "you've stood up" rule from the saved due time.
         if (!stand.paused && Date.now() - stand.dueAt > cfg.idleResetMin * 60000) {
@@ -223,6 +358,7 @@ PlasmoidItem {
     preferredRepresentation: compactRepresentation
     toolTipMainText: "Little Reminders"
     toolTipSubText: statusText(water) + "\n" + statusText(stand)
+        + "\n" + tr("glassesTooltip", glassText())
         + "\n\n" + tr("tooltipHint")
 
     compactRepresentation: RowLayout {
@@ -231,22 +367,23 @@ PlasmoidItem {
         Layout.preferredWidth: implicitWidth
 
         ReminderChip {
-            reminder: water
+            reminder: root.water
             iconSource: Qt.resolvedUrl("../icons/water.svg")
             showSeconds: root.cfg.showSeconds
-            onDone: root.reset(water)
-            onPauseToggled: root.togglePause(water)
+            onActivated: root.activate(root.water)
+            onPauseToggled: root.togglePause(root.water)
         }
 
         ReminderChip {
-            reminder: stand
+            reminder: root.stand
             iconSource: Qt.resolvedUrl("../icons/stand.svg")
             showSeconds: root.cfg.showSeconds
-            onDone: root.reset(stand)
-            onPauseToggled: root.togglePause(stand)
+            onActivated: root.activate(root.stand)
+            onPauseToggled: root.togglePause(root.stand)
         }
     }
 
-    // v1 has no popup; clicks on the compact representation are the UI.
-    fullRepresentation: Item {}
+    fullRepresentation: PopupView {
+        app: root
+    }
 }

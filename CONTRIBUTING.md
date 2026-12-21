@@ -12,14 +12,21 @@ contents/
 │   ├── main.xml            Settings schema (kcfg) and internal state entries
 │   └── config.qml          Pages of the settings dialog
 ├── ui/
-│   ├── main.qml            Timers, notifications, persistence, panel layout
+│   ├── main.qml            All logic: timers, glasses, notifications, persistence
 │   ├── ReminderChip.qml    One reminder in the panel (display + clicks only)
+│   ├── PopupView.qml       The popup: reminder rows + glass counter
+│   ├── ReminderRow.qml     One reminder in the popup (display + signals only)
 │   ├── configGeneral.qml   The "General" settings page
-│   └── strings.js          All user-visible text, per language
+│   ├── strings.js          All user-visible text, per language
+│   └── timefmt.js          Rounding/formatting of remaining time
 └── icons/                  Monochrome SVGs, recolored by the theme
 ```
 
-**How the timers work:** each reminder stores the moment it is due (`dueAt`, ms since epoch). Nothing counts down; the remaining time is always `dueAt - now`, so suspend and restarts can't skew it. The state is saved as JSON in the `State` group of the config (`waterState`, `standState`).
+Only `main.qml` changes state. The other components receive data through properties and report clicks through signals (or by calling `app.<action>` in `PopupView`).
+
+**How the timers work:** each reminder stores the moment it is due (`dueAt`, ms since epoch). Nothing counts down; the remaining time is always `dueAt - now`, so suspend and restarts can't skew it. The state is saved as JSON in the `State` group of the config (`waterState`, `standState`, `glassesState`).
+
+**Done vs. reset:** `markDone()` is the user confirming (and it counts a glass for water). `reset()` is the internal restart, used for interval changes and suspend, and it counts nothing.
 
 ## Development loop
 ```bash
@@ -28,7 +35,7 @@ kpackagetool6 -t Plasma/Applet -u .        # after each change
 plasmawindowed com.thigas.littlereminders  # run it in a window; QML errors go to the terminal
 systemctl --user restart plasma-plasmashell  # reload the copy in your panel
 ```
-To test the "overdue" state without waiting, set a 1-minute interval in the settings.
+To test the "overdue" state without waiting, set a 1-minute interval in the settings. `plasmawindowed` always shows the panel view; to see the popup, add the widget to a panel.
 
 ## Text and languages
 - Never hard-code user-visible text in QML. Add a key to **both** `en` and `pt_BR` in `contents/ui/strings.js` and use `tr("key")`.
@@ -75,14 +82,21 @@ contents/
 │   ├── main.xml            Esquema das configurações (kcfg) e entradas de estado interno
 │   └── config.qml          Páginas da janela de configurações
 ├── ui/
-│   ├── main.qml            Timers, notificações, persistência, layout do painel
+│   ├── main.qml            Toda a lógica: timers, copos, notificações, persistência
 │   ├── ReminderChip.qml    Um lembrete no painel (só exibição + cliques)
+│   ├── PopupView.qml       O popup: linhas dos lembretes + contador de copos
+│   ├── ReminderRow.qml     Um lembrete no popup (só exibição + sinais)
 │   ├── configGeneral.qml   A página "Geral" das configurações
-│   └── strings.js          Todo texto visível ao usuário, por idioma
+│   ├── strings.js          Todo texto visível ao usuário, por idioma
+│   └── timefmt.js          Arredondamento/formatação do tempo restante
 └── icons/                  SVGs monocromáticos, recoloridos pelo tema
 ```
 
-**Como os timers funcionam:** cada lembrete guarda o momento em que vence (`dueAt`, em ms desde a epoch). Nada é decrementado; o tempo restante é sempre `dueAt - agora`, então suspensões e reinícios não bagunçam a contagem. O estado é salvo em JSON no grupo `State` da configuração (`waterState`, `standState`).
+Só o `main.qml` muda o estado. Os outros componentes recebem dados por propriedades e avisam dos cliques por sinais (ou, no `PopupView`, chamando `app.<ação>`).
+
+**Como os timers funcionam:** cada lembrete guarda o momento em que vence (`dueAt`, em ms desde a epoch). Nada é decrementado; o tempo restante é sempre `dueAt - agora`, então suspensões e reinícios não bagunçam a contagem. O estado é salvo em JSON no grupo `State` da configuração (`waterState`, `standState`, `glassesState`).
+
+**Feito vs. reset:** `markDone()` é o usuário confirmando (e, na água, soma um copo). `reset()` é o reinício interno, usado quando o intervalo muda e na suspensão, e não conta nada.
 
 ### Ciclo de desenvolvimento
 ```bash
@@ -91,7 +105,7 @@ kpackagetool6 -t Plasma/Applet -u .        # depois de cada mudança
 plasmawindowed com.thigas.littlereminders  # roda numa janela; erros de QML aparecem no terminal
 systemctl --user restart plasma-plasmashell  # recarrega a cópia do painel
 ```
-Para testar o estado "vencido" sem esperar, coloque um intervalo de 1 minuto nas configurações.
+Para testar o estado "vencido" sem esperar, coloque um intervalo de 1 minuto nas configurações. O `plasmawindowed` sempre mostra a visão do painel; para ver o popup, adicione o widget a um painel.
 
 ### Textos e idiomas
 - Nunca escreva texto visível ao usuário direto no QML. Adicione uma chave em **ambos** os blocos `en` e `pt_BR` de `contents/ui/strings.js` e use `tr("chave")`.

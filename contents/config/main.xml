@@ -20,6 +20,25 @@
             <min>1</min>
             <max>480</max>
         </entry>
+        <entry name="snoozeMin" type="Int">
+            <default>5</default>
+            <min>1</min>
+            <max>120</max>
+        </entry>
+        <!-- 0 disables merging -->
+        <entry name="groupWindowMin" type="Int">
+            <default>5</default>
+            <min>0</min>
+            <max>60</max>
+        </entry>
+        <entry name="glassGoalEnabled" type="Bool">
+            <default>true</default>
+        </entry>
+        <entry name="glassGoal" type="Int">
+            <default>8</default>
+            <min>1</min>
+            <max>50</max>
+        </entry>
         <entry name="showSeconds" type="Bool">
             <default>false</default>
         </entry>
@@ -36,6 +55,10 @@
             <default></default>
         </entry>
         <entry name="standState" type="String">
+            <default></default>
+        </entry>
+        <!-- JSON {date: "yyyy-MM-dd", count} -->
+        <entry name="glassesState" type="String">
             <default></default>
         </entry>
     </group>

@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.components as PlasmaComponents
+import "timefmt.js" as TimeFmt
 
 // One reminder in the panel: icon + remaining time.
 // It only displays state and reports clicks; main.qml owns the logic.
@@ -15,8 +16,8 @@ MouseArea {
     // true: always mm:ss. false: whole minutes, mm:ss only in the last minute.
     property bool showSeconds: false
 
-    // Left click: the user did it, restart the timer.
-    signal done()
+    // Left click. main.qml decides: open the popup, or "done" if overdue.
+    signal activated()
     // Middle click: pause or resume.
     signal pauseToggled()
 
@@ -37,28 +38,8 @@ MouseArea {
         if (mouse.button === Qt.MiddleButton) {
             chip.pauseToggled();
         } else {
-            chip.done();
+            chip.activated();
         }
-    }
-
-    function pad(n) {
-        return n < 10 ? "0" + n : "" + n;
-    }
-
-    function mmss(ms) {
-        const totalSec = Math.ceil(ms / 1000);
-        return Math.floor(totalSec / 60) + ":" + pad(totalSec % 60);
-    }
-
-    function format(ms) {
-        if (ms <= 0) {
-            const over = -ms;
-            return "+" + (showSeconds ? mmss(over) : Math.max(1, Math.floor(over / 60000)));
-        }
-        if (showSeconds || ms < 60000) {
-            return mmss(ms);
-        }
-        return "" + Math.ceil(ms / 60000);
     }
 
     // Reserve a stable width so the panel doesn't jitter as digits change.
@@ -83,7 +64,7 @@ MouseArea {
 
         PlasmaComponents.Label {
             id: label
-            text: chip.reminder ? chip.format(chip.reminder.remaining) : ""
+            text: chip.reminder ? TimeFmt.compact(chip.reminder.remaining, chip.showSeconds) : ""
             color: chip.tint
             font.bold: chip.reminder ? chip.reminder.overdue : false
             font.features: { "tnum": 1 }
