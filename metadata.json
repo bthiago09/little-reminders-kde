@@ -1,0 +1,20 @@
+{
+    "KPlugin": {
+        "Id": "com.thigas.littlereminders",
+        "Name": "Little Reminders",
+        "Name[pt_BR]": "Little Reminders",
+        "Description": "Reminds you to drink water and stand up",
+        "Description[pt_BR]": "Lembra você de tomar água e levantar",
+        "Icon": "appointment-reminder",
+        "Category": "Utilities",
+        "Authors": [
+            {
+                "Name": "thigas"
+            }
+        ],
+        "Version": "1.0",
+        "License": "GPL-2.0-or-later"
+    },
+    "KPackageStructure": "Plasma/Applet",
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

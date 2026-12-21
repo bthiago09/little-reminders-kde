@@ -1,0 +1,9 @@
+# Packaged builds
+*.plasmoid
+
+# Qt/QML caches
+*.qmlc
+*.jsc
+
+# Editor
+.vscode/
