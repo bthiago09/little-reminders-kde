@@ -13,7 +13,9 @@ It sits in your panel as two small countdowns. When one runs out you get a notif
 - Notifications with **Done** and **Snooze** buttons.
 - When both reminders are due within a few minutes of each other, you get **one** alert instead of two.
 - An overdue reminder **doesn't restart by itself**: the next cycle begins only when you confirm.
-- Suspending the PC for a while restarts the *stand up* timer, since you've obviously left the desk.
+- Locking the screen or suspending the PC for a while restarts the *stand up* timer, since you've obviously left the desk.
+- No alerts while the screen is locked or an app is fullscreen. They arrive as soon as that ends.
+- Statistics for the last 7 days: glasses, stand-ups, averages and your goal streak.
 - Timers survive Plasma restarts and reboots.
 - English and Brazilian Portuguese, selectable in the settings.
 
@@ -26,7 +28,7 @@ It sits in your panel as two small countdowns. When one runs out you get a notif
 | **Done** / **Snooze** in the notification | Restart / postpone that timer (both, if the alert was merged) |
 | Hover | Tooltip with the next due times and today's glasses |
 
-Each *Drank* (in the popup, on the red icon or in the notification) adds one glass. Use **−/+** in the popup to fix the count.
+Each *Drank* (in the popup, on the red icon or in the notification) adds one glass. Use **−/+** in the popup to fix the count, and the chart button next to it to see the statistics, where **−/+** next to *Stand up* fixes today's count. Neither touches the timers. Only what you confirm is counted.
 
 **Settings** (right click → *Configure Little Reminders…*):
 
@@ -39,7 +41,8 @@ Each *Drank* (in the popup, on the red icon or in the notification) adds one gla
 | Merge alerts due within (0 = never) | 5 min |
 | Daily glass goal | on, 8 glasses |
 | Always show seconds (`mm:ss`) | off |
-| Suspend time that resets *stand up* | 5 min |
+| Hold alerts while an app is fullscreen | on |
+| Locked or suspended time that resets *stand up* | 5 min |
 
 The *Automatic* language follows the system's interface language, and falls back to English if it's anything other than Portuguese.
 
@@ -60,7 +63,7 @@ To uninstall, run `kpackagetool6 -t Plasma/Applet -r com.thigas.littlereminders`
 
 ## Roadmap
 - ~~**v2:** popup, snooze, merged alerts and a daily glass counter.~~ ✅
-- **v3:** no notifications over fullscreen apps, idle detection without suspend, and statistics.
+- ~~**v3:** no alerts over fullscreen apps, away detection by screen lock, and statistics.~~ ✅
 
 ## Contributing
 See [CONTRIBUTING.md](CONTRIBUTING.md).
@@ -83,7 +86,9 @@ Ele fica no painel como duas contagens regressivas pequenas. Quando uma acaba, c
 - Notificações com os botões **Feito** e **Adiar**.
 - Quando os dois lembretes vencem com poucos minutos de diferença, chega **um** aviso só, em vez de dois.
 - Um lembrete vencido **não reinicia sozinho**: o próximo ciclo só começa quando você confirma.
-- Suspender o PC por um tempo reinicia o timer de *levantar*, já que você obviamente saiu da mesa.
+- Bloquear a tela ou suspender o PC por um tempo reinicia o timer de *levantar*, já que você obviamente saiu da mesa.
+- Nenhum aviso com a tela bloqueada ou um app em tela cheia. Eles chegam assim que isso termina.
+- Estatísticas dos últimos 7 dias: copos, vezes que levantou, médias e dias seguidos na meta.
 - Os timers continuam depois de reiniciar o Plasma ou o PC.
 - Inglês e português do Brasil, escolhidos nas configurações.
 
@@ -96,7 +101,7 @@ Ele fica no painel como duas contagens regressivas pequenas. Quando uma acaba, c
 | **Feito** / **Adiar** na notificação | Reinicia / adia aquele timer (os dois, se o aviso foi agrupado) |
 | Passar o mouse | Tooltip com os próximos horários e os copos do dia |
 
-Cada *Bebi* (no popup, no ícone vermelho ou na notificação) soma um copo. Use o **−/+** do popup para corrigir a contagem.
+Cada *Bebi* (no popup, no ícone vermelho ou na notificação) soma um copo. Use o **−/+** do popup para corrigir a contagem e o botão de gráfico ao lado para ver as estatísticas, onde o **−/+** ao lado de *Levantar* corrige a contagem de hoje. Nenhum dos dois mexe nos timers. Só conta o que você confirma.
 
 **Configurações** (botão direito → *Configurar Little Reminders…*):
 
@@ -109,7 +114,8 @@ Cada *Bebi* (no popup, no ícone vermelho ou na notificação) soma um copo. Use
 | Agrupar avisos com até (0 = nunca) | 5 min |
 | Meta diária de copos | ligada, 8 copos |
 | Sempre mostrar segundos (`mm:ss`) | desligado |
-| Tempo de suspensão que zera o *levantar* | 5 min |
+| Segurar avisos com app em tela cheia | ligado |
+| Tempo de bloqueio ou suspensão que zera o *levantar* | 5 min |
 
 O idioma *Automático* segue o idioma da interface do sistema e usa inglês quando ele não é português.
 
@@ -130,7 +136,7 @@ Para desinstalar, rode `kpackagetool6 -t Plasma/Applet -r com.thigas.littleremin
 
 ### Próximas versões
 - ~~**v2:** popup, adiar, avisos agrupados e contador de copos do dia.~~ ✅
-- **v3:** sem notificações sobre apps em tela cheia, detecção de ausência sem suspender o PC e estatísticas.
+- ~~**v3:** sem avisos sobre apps em tela cheia, detecção de ausência pelo bloqueio de tela e estatísticas.~~ ✅
 
 ### Contribuindo
 Veja o [CONTRIBUTING.md](CONTRIBUTING.md).

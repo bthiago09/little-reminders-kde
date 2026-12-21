@@ -5,8 +5,7 @@ import org.kde.kirigami as Kirigami
 import org.kde.plasma.components as PlasmaComponents
 
 // One reminder in the popup: a header (icon, title, status) over a row of
-// three buttons. The button columns are sized by PopupView so every row and
-// the footer line up, and pausing never moves anything.
+// three buttons in fixed columns, so pausing never moves anything.
 // Display only: every text comes in translated, every click goes out as a signal.
 ColumnLayout {
     id: row
@@ -25,10 +24,6 @@ ColumnLayout {
     property string pauseText
     property string resumeText
 
-    // Shared column sizes, set by PopupView.
-    property real buttonHeight
-    property real middleWidth
-
     signal done()
     signal snooze()
     signal pauseToggled()
@@ -36,25 +31,26 @@ ColumnLayout {
     readonly property bool overdue: reminder ? reminder.overdue : false
     readonly property bool paused: reminder ? reminder.paused : false
 
-    spacing: Kirigami.Units.smallSpacing
+    spacing: Metrics.smallGap
 
     RowLayout {
-        spacing: Kirigami.Units.smallSpacing
-        Layout.fillWidth: true
-        Layout.leftMargin: Kirigami.Units.smallSpacing
-        Layout.rightMargin: Kirigami.Units.smallSpacing
+        spacing: Metrics.iconGap
+        Layout.preferredHeight: Metrics.titleHeight
+        Layout.leftMargin: Metrics.inset
+        Layout.rightMargin: Metrics.inset
 
         Kirigami.Icon {
             source: row.iconSource
             isMask: true
             color: row.overdue ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.textColor
-            Layout.preferredWidth: Kirigami.Units.iconSizes.small
-            Layout.preferredHeight: Kirigami.Units.iconSizes.small
+            Layout.preferredWidth: Metrics.iconSize
+            Layout.preferredHeight: Metrics.iconSize
         }
 
         PlasmaComponents.Label {
             text: row.title
             font.bold: true
+            font.pixelSize: Metrics.titleFont
             elide: Text.ElideRight
             Layout.fillWidth: true
         }
@@ -63,43 +59,38 @@ ColumnLayout {
             text: row.status
             color: row.overdue ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.disabledTextColor
             font.bold: row.overdue
+            font.pixelSize: Metrics.statusFont
         }
     }
 
     RowLayout {
-        spacing: Kirigami.Units.smallSpacing
-        Layout.fillWidth: true
+        spacing: Metrics.gap
 
-        PlasmaComponents.Button {
+        PopupButton {
             text: row.doneText
             icon.name: "checkmark"
-            Layout.fillWidth: true
-            Layout.preferredHeight: row.buttonHeight
+            alignLeft: true
+            Layout.preferredWidth: Metrics.mainColumn
             onClicked: row.done()
         }
 
-        PlasmaComponents.Button {
-            icon.name: "chronometer"
+        PopupButton {
             text: row.snoozeText
+            tip: row.snoozeTip
+            icon.name: "chronometer"
+            iconGap: Metrics.snoozeIconGap
+            fontSize: Metrics.statusFont
             // Snoozing a paused timer would silently unpause it.
             enabled: !row.paused
-            Layout.preferredWidth: row.middleWidth
-            Layout.preferredHeight: row.buttonHeight
-            QQC2.ToolTip.text: row.snoozeTip
-            QQC2.ToolTip.visible: hovered
-            QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
+            Layout.preferredWidth: Metrics.snoozeColumn
             onClicked: row.snooze()
         }
 
-        PlasmaComponents.Button {
+        PopupButton {
+            text: row.paused ? row.resumeText : row.pauseText
             icon.name: row.paused ? "media-playback-start" : "media-playback-pause"
             display: QQC2.AbstractButton.IconOnly
-            text: row.paused ? row.resumeText : row.pauseText
-            Layout.preferredWidth: row.buttonHeight
-            Layout.preferredHeight: row.buttonHeight
-            QQC2.ToolTip.text: text
-            QQC2.ToolTip.visible: hovered
-            QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
+            Layout.preferredWidth: Metrics.squareColumn
             onClicked: row.pauseToggled()
         }
     }

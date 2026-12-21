@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import org.kde.plasma.plasmoid
 import org.kde.kirigami as Kirigami
 import org.kde.notification
+import "stats.js" as Stats
 import "strings.js" as Strings
 import "timefmt.js" as TimeFmt
 
@@ -78,43 +79,54 @@ PlasmoidItem {
     readonly property QtObject stand: standReminder
     readonly property var reminders: [water, stand]
 
-    // ---- Glass counter -------------------------------------------------
+    // ---- Daily history ---------------------------------------------------
 
-    property int glassCount: 0
-    // Local day (yyyy-MM-dd) the count belongs to; a new day starts at zero.
-    property string glassDate: ""
+    // Local day (yyyy-MM-dd) being counted; a new day starts at zero.
+    property string currentDay: Stats.key(new Date())
+    // Confirmed glasses and stand-ups per day; see stats.js for the format.
+    // Always replaced, never changed in place, so bindings notice.
+    property var history: ({})
+    readonly property int glassCount: Stats.count(history, currentDay, "glasses")
 
-    function today() {
-        return Qt.formatDate(new Date(), "yyyy-MM-dd");
-    }
-
-    function saveGlasses() {
-        cfg.glassesState = JSON.stringify({ date: glassDate, count: glassCount });
-    }
-
-    function loadGlasses() {
-        let s = null;
+    function parseState(json) {
         try {
-            s = JSON.parse(cfg.glassesState || "null");
+            return JSON.parse(json || "null");
         } catch (e) {
-            s = null;
+            return null;
         }
-        glassDate = today();
-        glassCount = s && s.date === glassDate ? (s.count || 0) : 0;
+    }
+
+    function loadHistory() {
+        const saved = parseState(cfg.historyState);
+        if (saved) {
+            history = saved;
+            return;
+        }
+        // v2 kept only one day's glasses.
+        const v2 = parseState(cfg.glassesState);
+        if (v2 && v2.date && v2.count) {
+            history = Stats.add({}, v2.date, "glasses", v2.count);
+            cfg.historyState = JSON.stringify(history);
+        }
     }
 
     function rollOverDay() {
-        if (glassDate !== today()) {
-            glassDate = today();
-            glassCount = 0;
-            saveGlasses();
-        }
+        currentDay = Stats.key(new Date());
     }
 
-    function addGlass(delta) {
+    function addToday(field, delta) {
         rollOverDay();
-        glassCount = Math.max(0, glassCount + delta);
-        saveGlasses();
+        history = Stats.add(history, currentDay, field, delta);
+        cfg.historyState = JSON.stringify(history);
+    }
+
+    // Counting only: neither of these touches a timer.
+    function addGlass(delta) {
+        addToday("glasses", delta);
+    }
+
+    function addStand(delta) {
+        addToday("stands", delta);
     }
 
     function glassText() {
@@ -135,12 +147,7 @@ PlasmoidItem {
     }
 
     function load(r) {
-        let s = null;
-        try {
-            s = JSON.parse(cfg[r.key + "State"] || "null");
-        } catch (e) {
-            s = null;
-        }
+        const s = parseState(cfg[r.key + "State"]);
         if (!s || !s.dueAt) {
             reset(r);
             return;
@@ -187,6 +194,16 @@ PlasmoidItem {
         reset(r);
         if (r === water) {
             addGlass(1);
+        } else {
+            addStand(1);
+        }
+    }
+
+    // Being away means you've stood up, but it isn't a confirmation, so it
+    // counts nothing. A timer paused by the user stays paused.
+    function resetAfterAway() {
+        if (!stand.paused) {
+            reset(stand);
         }
     }
 
@@ -232,6 +249,14 @@ PlasmoidItem {
             r.notification = n;
         }
         n.sendEvent();
+    }
+
+    // Alerts due now, as groups of reminders that share a notification.
+    function dueAlerts() {
+        const due = collectDue();
+        // Both can be due at once by chance or after a quiet period, so
+        // "never merge" has to split them here.
+        return cfg.groupWindowMin > 0 && due.length > 0 ? [due] : due.map(r => [r]);
     }
 
     // Reminders that just became due, plus any active one due within the
@@ -315,6 +340,40 @@ PlasmoidItem {
         }
     }
 
+    // ---- Quiet moments ---------------------------------------------------
+
+    readonly property bool screenLocked: lockWatcher.item ? lockWatcher.item.locked : false
+    readonly property bool fullscreen: fullscreenWatcher.item ? fullscreenWatcher.item.fullscreen : false
+    // Alerts wait until this is false.
+    readonly property bool quiet: screenLocked || fullscreen
+    // When the screen was locked, in ms since epoch; 0 while unlocked.
+    property real lockedAt: 0
+
+    onScreenLockedChanged: {
+        const t = Date.now();
+        if (screenLocked) {
+            lockedAt = t;
+            return;
+        }
+        if (lockedAt > 0 && t - lockedAt >= cfg.idleResetMin * 60000) {
+            resetAfterAway();
+        }
+        lockedAt = 0;
+    }
+
+    // Loaded by file: both use Plasma modules with no stability promise, and
+    // a missing one should cost only its feature, not the whole widget.
+    Loader {
+        id: lockWatcher
+        source: "LockWatcher.qml"
+    }
+
+    Loader {
+        id: fullscreenWatcher
+        active: root.cfg.quietFullscreen
+        source: "FullscreenWatcher.qml"
+    }
+
     // ---- Clock ---------------------------------------------------------
 
     Timer {
@@ -330,14 +389,15 @@ PlasmoidItem {
             // Timers don't fire during suspend, so a big gap between ticks
             // means the PC was asleep: you've certainly stood up by now.
             if (gap > root.cfg.idleResetMin * 60000) {
-                root.reset(root.stand);
+                root.resetAfterAway();
             }
 
             root.rollOverDay();
 
-            const due = root.collectDue();
-            if (due.length > 0) {
-                root.notify(due);
+            // While quiet, due reminders just stay red and un-notified, so
+            // the alert goes out on the first tick after it ends.
+            if (!root.quiet) {
+                root.dueAlerts().forEach(due => root.notify(due));
             }
         }
     }
@@ -345,11 +405,11 @@ PlasmoidItem {
     Component.onCompleted: {
         load(water);
         load(stand);
-        loadGlasses();
+        loadHistory();
         // After a reboot or a long time off there's no tick gap to detect,
         // so apply the same "you've stood up" rule from the saved due time.
-        if (!stand.paused && Date.now() - stand.dueAt > cfg.idleResetMin * 60000) {
-            reset(stand);
+        if (Date.now() - stand.dueAt > cfg.idleResetMin * 60000) {
+            resetAfterAway();
         }
     }
 

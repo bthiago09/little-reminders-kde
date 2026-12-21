@@ -15,6 +15,7 @@ KCM.SimpleKCM {
     property alias cfg_glassGoalEnabled: goalCheck.checked
     property alias cfg_glassGoal: goalSpin.value
     property alias cfg_showSeconds: showSecondsCheck.checked
+    property alias cfg_quietFullscreen: fullscreenCheck.checked
     property alias cfg_idleResetMin: idleSpin.value
 
     // Follows the combo box, not the saved setting, so the page
@@ -70,6 +71,18 @@ KCM.SimpleKCM {
             QQC2.ToolTip.visible: hovered
         }
 
+        QQC2.CheckBox {
+            id: fullscreenCheck
+            text: page.tr("quietFullscreen")
+        }
+
+        QQC2.SpinBox {
+            id: idleSpin
+            Kirigami.FormData.label: page.tr("idleReset")
+            from: 1
+            to: 120
+        }
+
         Kirigami.Separator {
             Kirigami.FormData.isSection: true
             Kirigami.FormData.label: page.tr("sectionGlasses")
@@ -96,13 +109,6 @@ KCM.SimpleKCM {
         QQC2.CheckBox {
             id: showSecondsCheck
             text: page.tr("alwaysSeconds")
-        }
-
-        QQC2.SpinBox {
-            id: idleSpin
-            Kirigami.FormData.label: page.tr("idleReset")
-            from: 1
-            to: 120
         }
     }
 }

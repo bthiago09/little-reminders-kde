@@ -36,6 +36,13 @@ var strings = {
         glassesToday: "Glasses today",
         removeGlass: "Remove a glass",
         addGlass: "Add a glass",
+        statistics: "Statistics",
+        lastDays: "Last 7 days",
+        back: "Back",
+        oneLess: "Today: one less",
+        oneMore: "Today: one more",
+        average: "average: %1",
+        streak: "goal streak: %1",
 
         configGeneral: "General",
         language: "Language:",
@@ -51,7 +58,8 @@ var strings = {
         glassGoal: "Daily goal (glasses):",
         sectionPanel: "Panel",
         alwaysSeconds: "Always show seconds (mm:ss)",
-        idleReset: "Reset \"stand up\" after suspend of (min):"
+        quietFullscreen: "Hold alerts while an app is fullscreen",
+        idleReset: "Reset \"stand up\" after locked or suspended for (min):"
     },
     pt_BR: {
         waterTitle: "Água",
@@ -79,6 +87,13 @@ var strings = {
         glassesToday: "Copos hoje",
         removeGlass: "Tirar um copo",
         addGlass: "Somar um copo",
+        statistics: "Estatísticas",
+        lastDays: "Últimos 7 dias",
+        back: "Voltar",
+        oneLess: "Hoje: uma vez a menos",
+        oneMore: "Hoje: uma vez a mais",
+        average: "média: %1",
+        streak: "dias na meta: %1",
 
         configGeneral: "Geral",
         language: "Idioma:",
@@ -94,7 +109,8 @@ var strings = {
         glassGoal: "Meta diária (copos):",
         sectionPanel: "Painel",
         alwaysSeconds: "Sempre mostrar segundos (mm:ss)",
-        idleReset: "Zerar \"levantar\" após suspensão de (min):"
+        quietFullscreen: "Segurar avisos com app em tela cheia",
+        idleReset: "Zerar \"levantar\" após bloqueio ou suspensão de (min):"
     }
 };
 
