@@ -13,7 +13,7 @@ It sits in your panel as two small countdowns. When one runs out you get a notif
 - Notifications with **Done** and **Snooze** buttons.
 - When both reminders are due within a few minutes of each other, you get **one** alert instead of two.
 - An overdue reminder **doesn't restart by itself**: the next cycle begins only when you confirm.
-- Locking the screen or suspending the PC for a while restarts the *stand up* timer, since you've obviously left the desk.
+- Locking the screen or suspending the PC for a while restarts the *stand up* timer, since you've obviously left the desk. If water is due when you're back, you get the alert then, without counting the time away as overdue.
 - No alerts while the screen is locked or an app is fullscreen. They arrive as soon as that ends.
 - Statistics for the last 7 days: glasses, stand-ups, averages and your goal streak.
 - Timers survive Plasma restarts and reboots.
@@ -86,7 +86,7 @@ Ele fica no painel como duas contagens regressivas pequenas. Quando uma acaba, c
 - Notificações com os botões **Feito** e **Adiar**.
 - Quando os dois lembretes vencem com poucos minutos de diferença, chega **um** aviso só, em vez de dois.
 - Um lembrete vencido **não reinicia sozinho**: o próximo ciclo só começa quando você confirma.
-- Bloquear a tela ou suspender o PC por um tempo reinicia o timer de *levantar*, já que você obviamente saiu da mesa.
+- Bloquear a tela ou suspender o PC por um tempo reinicia o timer de *levantar*, já que você obviamente saiu da mesa. Se a água estiver vencida quando você voltar, o aviso chega na hora, sem contar o tempo fora como atraso.
 - Nenhum aviso com a tela bloqueada ou um app em tela cheia. Eles chegam assim que isso termina.
 - Estatísticas dos últimos 7 dias: copos, vezes que levantou, médias e dias seguidos na meta.
 - Os timers continuam depois de reiniciar o Plasma ou o PC.

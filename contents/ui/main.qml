@@ -199,11 +199,18 @@ PlasmoidItem {
         }
     }
 
-    // Being away means you've stood up, but it isn't a confirmation, so it
-    // counts nothing. A timer paused by the user stays paused.
-    function resetAfterAway() {
-        if (!stand.paused) {
-            reset(stand);
+    // The user is back after a while. Being away means you've stood up, but it
+    // isn't a confirmation, so it counts nothing. It says nothing about water:
+    // if that's due, alert again as due now, because time away isn't lateness.
+    // A timer paused by the user stays paused.
+    function resumeAfterAway(r) {
+        if (r.paused) {
+            return;
+        }
+        if (r === stand) {
+            reset(r);
+        } else if (r.dueAt <= Date.now()) {
+            startCycle(r, 0);
         }
     }
 
@@ -356,7 +363,7 @@ PlasmoidItem {
             return;
         }
         if (lockedAt > 0 && t - lockedAt >= cfg.idleResetMin * 60000) {
-            resetAfterAway();
+            reminders.forEach(resumeAfterAway);
         }
         lockedAt = 0;
     }
@@ -389,7 +396,7 @@ PlasmoidItem {
             // Timers don't fire during suspend, so a big gap between ticks
             // means the PC was asleep: you've certainly stood up by now.
             if (gap > root.cfg.idleResetMin * 60000) {
-                root.resetAfterAway();
+                root.reminders.forEach(root.resumeAfterAway);
             }
 
             root.rollOverDay();
@@ -407,10 +414,9 @@ PlasmoidItem {
         load(stand);
         loadHistory();
         // After a reboot or a long time off there's no tick gap to detect,
-        // so apply the same "you've stood up" rule from the saved due time.
-        if (Date.now() - stand.dueAt > cfg.idleResetMin * 60000) {
-            resetAfterAway();
-        }
+        // so apply the same rules based on the saved due times.
+        reminders.filter(r => Date.now() - r.dueAt > cfg.idleResetMin * 60000)
+            .forEach(resumeAfterAway);
     }
 
     // ---- UI ------------------------------------------------------------
