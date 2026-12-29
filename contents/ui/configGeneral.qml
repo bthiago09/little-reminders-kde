@@ -15,7 +15,10 @@ KCM.SimpleKCM {
     property alias cfg_glassGoalEnabled: goalCheck.checked
     property alias cfg_glassGoal: goalSpin.value
     property alias cfg_showSeconds: showSecondsCheck.checked
+    property alias cfg_repeatMin: repeatSpin.value
+    property string cfg_alertSound
     property alias cfg_quietFullscreen: fullscreenCheck.checked
+    property alias cfg_fullscreenHoldMin: holdSpin.value
     property alias cfg_idleResetMin: idleSpin.value
 
     // Follows the combo box, not the saved setting, so the page
@@ -71,16 +74,49 @@ KCM.SimpleKCM {
             QQC2.ToolTip.visible: hovered
         }
 
+        QQC2.SpinBox {
+            id: idleSpin
+            Kirigami.FormData.label: page.tr("idleReset")
+            from: 1
+            to: 120
+        }
+
+        Kirigami.Separator {
+            Kirigami.FormData.isSection: true
+            Kirigami.FormData.label: page.tr("sectionAlerts")
+        }
+
+        QQC2.SpinBox {
+            id: repeatSpin
+            Kirigami.FormData.label: page.tr("repeatEvery")
+            from: 0
+            to: 60
+            QQC2.ToolTip.text: page.tr("repeatHint")
+            QQC2.ToolTip.visible: hovered
+        }
+
+        QQC2.ComboBox {
+            readonly property var values: ["never", "repeats", "always"]
+
+            Kirigami.FormData.label: page.tr("alertSound")
+            model: [page.tr("soundNever"), page.tr("soundRepeats"), page.tr("soundAlways")]
+            currentIndex: Math.max(0, values.indexOf(page.cfg_alertSound))
+            onActivated: index => page.cfg_alertSound = values[index]
+        }
+
         QQC2.CheckBox {
             id: fullscreenCheck
             text: page.tr("quietFullscreen")
         }
 
         QQC2.SpinBox {
-            id: idleSpin
-            Kirigami.FormData.label: page.tr("idleReset")
-            from: 1
-            to: 120
+            id: holdSpin
+            Kirigami.FormData.label: page.tr("fullscreenHold")
+            enabled: fullscreenCheck.checked
+            from: 0
+            to: 240
+            QQC2.ToolTip.text: page.tr("fullscreenHoldHint")
+            QQC2.ToolTip.visible: hovered
         }
 
         Kirigami.Separator {

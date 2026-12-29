@@ -42,8 +42,24 @@
         <entry name="showSeconds" type="Bool">
             <default>false</default>
         </entry>
+        <!-- Insist this often while overdue; 0 alerts only once -->
+        <entry name="repeatMin" type="Int">
+            <default>1</default>
+            <min>0</min>
+            <max>60</max>
+        </entry>
+        <!-- "never", "repeats" (every alert but the first) or "always" -->
+        <entry name="alertSound" type="String">
+            <default>repeats</default>
+        </entry>
         <entry name="quietFullscreen" type="Bool">
             <default>true</default>
+        </entry>
+        <!-- 0 holds until fullscreen ends -->
+        <entry name="fullscreenHoldMin" type="Int">
+            <default>5</default>
+            <min>0</min>
+            <max>240</max>
         </entry>
         <!-- Applies to suspend and to a locked screen -->
         <entry name="idleResetMin" type="Int">
@@ -53,7 +69,7 @@
         </entry>
     </group>
 
-    <!-- Internal state (no UI): JSON {dueAt, paused, pausedRemaining, notified} -->
+    <!-- Internal state (no UI): JSON {dueAt, paused, pausedRemaining, alertedAt, interval} -->
     <group name="State">
         <entry name="waterState" type="String">
             <default></default>

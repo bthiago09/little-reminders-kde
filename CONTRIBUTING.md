@@ -22,6 +22,7 @@ contents/
 │   ├── WeekChart.qml       One 7-day bar chart
 │   ├── LockWatcher.qml     Is the screen locked? (D-Bus)
 │   ├── FullscreenWatcher.qml  Is a fullscreen window visible?
+│   ├── DndWatcher.qml      Is Do Not Disturb on? (D-Bus)
 │   ├── configGeneral.qml   The "General" settings page
 │   ├── strings.js          All user-visible text, per language
 │   ├── stats.js            Daily history: counts, averages, streak
@@ -99,6 +100,7 @@ contents/
 │   ├── WeekChart.qml       Um gráfico de barras de 7 dias
 │   ├── LockWatcher.qml     A tela está bloqueada? (D-Bus)
 │   ├── FullscreenWatcher.qml  Há uma janela em tela cheia visível?
+│   ├── DndWatcher.qml      O "Não perturbe" está ligado? (D-Bus)
 │   ├── configGeneral.qml   A página "Geral" das configurações
 │   ├── strings.js          Todo texto visível ao usuário, por idioma
 │   ├── stats.js            Histórico diário: contagens, médias, sequência

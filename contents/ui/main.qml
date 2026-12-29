@@ -37,8 +37,8 @@ PlasmoidItem {
         property bool paused: false
         // Time left (ms) frozen at the moment it was paused.
         property real pausedRemaining: 0
-        // Already notified this cycle; prevents a notification every tick.
-        property bool notified: false
+        // Last alert of this cycle, in ms since epoch; 0 if none yet.
+        property real alertedAt: 0
         // The open Notification object, if any, so a reset can close it.
         // A merged notification is shared by both reminders.
         property var notification: null
@@ -141,7 +141,7 @@ PlasmoidItem {
             dueAt: r.dueAt,
             paused: r.paused,
             pausedRemaining: r.pausedRemaining,
-            notified: r.notified,
+            alertedAt: r.alertedAt,
             interval: r.appliedInterval
         });
     }
@@ -155,7 +155,7 @@ PlasmoidItem {
         r.dueAt = s.dueAt;
         r.paused = !!s.paused;
         r.pausedRemaining = s.pausedRemaining || 0;
-        r.notified = !!s.notified;
+        r.alertedAt = s.alertedAt || 0;
         // State saved by v1 has no interval; assume it matches the config.
         r.appliedInterval = s.interval || r.intervalMin;
         // The interval may have changed while the widget wasn't running.
@@ -184,7 +184,7 @@ PlasmoidItem {
         r.dueAt = t + minutes * 60000;
         r.paused = false;
         r.pausedRemaining = 0;
-        r.notified = false;
+        r.alertedAt = 0;
         closeNotification(r);
         save(r);
     }
@@ -242,20 +242,49 @@ PlasmoidItem {
     // Sends one notification for all of `due`. With two reminders it shows
     // the merged text, and its buttons act on both.
     function notify(due) {
+        const urgent = breaksThroughDnd;
+        const withSound = cfg.alertSound === "always"
+            || (cfg.alertSound === "repeats" && due.some(isLate));
         for (const r of due) {
-            r.notified = true;
+            r.alertedAt = now;
             closeNotification(r);
             save(r);
         }
         const n = notificationComponent.createObject(root, {
             targets: due,
             title: due.length > 1 ? tr("bothNotify") : tr(due[0].notifyKey),
-            text: tr("notifyBody")
+            text: tr("notifyBody"),
+            urgency: urgent ? Notification.CriticalUrgency : Notification.NormalUrgency,
+            // Urgent popups never leave by themselves and would cover the
+            // fullscreen app; the next repeat brings it back.
+            closeAfter: urgent ? 10000 : 0
         });
+        if (withSound) {
+            // A freedesktop sound name: Plasma plays it from the user's sound
+            // theme, and mutes it along with the notification.
+            n.setHint("sound-name", "message-new-instant");
+        }
         for (const r of due) {
             r.notification = n;
         }
         n.sendEvent();
+    }
+
+    // First alert already sent or missed (e.g. held during fullscreen).
+    function isLate(r) {
+        return r.alertedAt > 0 || r.remaining <= -60000;
+    }
+
+    // Held back because of a fullscreen app, until it's overdue for too long.
+    function isHeld(r) {
+        return fullscreen && cfg.quietFullscreen
+            && (cfg.fullscreenHoldMin === 0 || r.remaining > -cfg.fullscreenHoldMin * 60000);
+    }
+
+    // Overdue and never alerted, or ignored for long enough to insist.
+    function needsAlert(r) {
+        return r.overdue && !isHeld(r) && (r.alertedAt === 0
+            || (cfg.repeatMin > 0 && now - r.alertedAt >= cfg.repeatMin * 60000));
     }
 
     // Alerts due now, as groups of reminders that share a notification.
@@ -266,17 +295,17 @@ PlasmoidItem {
         return cfg.groupWindowMin > 0 && due.length > 0 ? [due] : due.map(r => [r]);
     }
 
-    // Reminders that just became due, plus any active one due within the
-    // merge window, which is pulled to now so both alerts become one.
+    // Reminders to alert about, plus any other that's overdue too or due
+    // within the merge window (pulled to now), so both alerts become one.
     function collectDue() {
-        const due = reminders.filter(r => r.overdue && !r.notified);
+        const due = reminders.filter(needsAlert);
         if (due.length === 0 || cfg.groupWindowMin <= 0) {
             return due;
         }
         for (const r of reminders) {
-            if (due.indexOf(r) < 0 && !r.paused && !r.overdue
+            if (due.indexOf(r) < 0 && !r.paused
                     && r.remaining <= cfg.groupWindowMin * 60000) {
-                r.dueAt = now;
+                r.dueAt = Math.min(r.dueAt, now);
                 due.push(r);
             }
         }
@@ -315,6 +344,14 @@ PlasmoidItem {
             id: notif
             // Reminders this notification is about (one, or both if merged).
             property var targets: []
+            // Closes by itself after this many ms; 0 leaves it to Plasma.
+            property int closeAfter: 0
+
+            readonly property Timer closeTimer: Timer {
+                interval: notif.closeAfter
+                running: notif.closeAfter > 0
+                onTriggered: notif.close()
+            }
 
             // Generic Plasma event: a custom eventId would need a .notifyrc
             // file installed system-wide, which a plasmoid package can't ship.
@@ -351,8 +388,13 @@ PlasmoidItem {
 
     readonly property bool screenLocked: lockWatcher.item ? lockWatcher.item.locked : false
     readonly property bool fullscreen: fullscreenWatcher.item ? fullscreenWatcher.item.fullscreen : false
-    // Alerts wait until this is false.
-    readonly property bool quiet: screenLocked || fullscreen
+    readonly property bool dnd: dndWatcher.item ? dndWatcher.item.active : false
+    // Do Not Disturb was on before the fullscreen app, so it's the user's wish.
+    property bool userDnd: false
+    property bool dndLastTick: false
+    // Plasma turns on Do Not Disturb over a focused fullscreen app and drops
+    // normal notifications, so there only an urgent one is seen.
+    readonly property bool breaksThroughDnd: fullscreen && dnd && !userDnd
     // When the screen was locked, in ms since epoch; 0 while unlocked.
     property real lockedAt: 0
 
@@ -377,8 +419,12 @@ PlasmoidItem {
 
     Loader {
         id: fullscreenWatcher
-        active: root.cfg.quietFullscreen
         source: "FullscreenWatcher.qml"
+    }
+
+    Loader {
+        id: dndWatcher
+        source: "DndWatcher.qml"
     }
 
     // ---- Clock ---------------------------------------------------------
@@ -401,9 +447,16 @@ PlasmoidItem {
 
             root.rollOverDay();
 
-            // While quiet, due reminders just stay red and un-notified, so
-            // the alert goes out on the first tick after it ends.
-            if (!root.quiet) {
+            // Two ticks in a row, because entering fullscreen changes both
+            // values and Do Not Disturb may arrive first.
+            if (!root.fullscreen) {
+                root.userDnd = root.dnd && root.dndLastTick;
+            }
+            root.dndLastTick = root.dnd;
+
+            // While locked, due reminders just stay red, so the alert goes
+            // out on the first tick after it ends.
+            if (!root.screenLocked) {
                 root.dueAlerts().forEach(due => root.notify(due));
             }
         }

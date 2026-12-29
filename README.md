@@ -14,7 +14,8 @@ It sits in your panel as two small countdowns. When one runs out you get a notif
 - When both reminders are due within a few minutes of each other, you get **one** alert instead of two.
 - An overdue reminder **doesn't restart by itself**: the next cycle begins only when you confirm.
 - Locking the screen or suspending the PC for a while restarts the *stand up* timer, since you've obviously left the desk. If water is due when you're back, you get the alert then, without counting the time away as overdue.
-- No alerts while the screen is locked or an app is fullscreen. They arrive as soon as that ends.
+- Ignored alerts **insist**: they repeat every minute, with a sound, until you confirm, snooze or pause.
+- No alerts while the screen is locked. Over a fullscreen app they wait up to 5 minutes, then show anyway. A *Do Not Disturb* you turned on yourself is respected.
 - Statistics for the last 7 days: glasses, stand-ups, averages and your goal streak.
 - Timers survive Plasma restarts and reboots.
 - English and Brazilian Portuguese, selectable in the settings.
@@ -41,7 +42,9 @@ Each *Drank* (in the popup, on the red icon or in the notification) adds one gla
 | Merge alerts due within (0 = never) | 5 min |
 | Daily glass goal | on, 8 glasses |
 | Always show seconds (`mm:ss`) | off |
-| Hold alerts while an app is fullscreen | on |
+| Repeat while overdue every (0 = alert once) | 1 min |
+| Sound (never / only when repeating or late / always) | when repeating or late |
+| Hold alerts while an app is fullscreen | on, at most 5 min (0 = until it ends) |
 | Locked or suspended time that resets *stand up* | 5 min |
 
 The *Automatic* language follows the system's interface language, and falls back to English if it's anything other than Portuguese.
@@ -87,7 +90,8 @@ Ele fica no painel como duas contagens regressivas pequenas. Quando uma acaba, c
 - Quando os dois lembretes vencem com poucos minutos de diferença, chega **um** aviso só, em vez de dois.
 - Um lembrete vencido **não reinicia sozinho**: o próximo ciclo só começa quando você confirma.
 - Bloquear a tela ou suspender o PC por um tempo reinicia o timer de *levantar*, já que você obviamente saiu da mesa. Se a água estiver vencida quando você voltar, o aviso chega na hora, sem contar o tempo fora como atraso.
-- Nenhum aviso com a tela bloqueada ou um app em tela cheia. Eles chegam assim que isso termina.
+- Avisos ignorados **insistem**: repetem a cada minuto, com som, até você confirmar, adiar ou pausar.
+- Nenhum aviso com a tela bloqueada. Em tela cheia eles esperam até 5 minutos e depois aparecem mesmo assim. Um *Não perturbe* que você mesmo ligou é respeitado.
 - Estatísticas dos últimos 7 dias: copos, vezes que levantou, médias e dias seguidos na meta.
 - Os timers continuam depois de reiniciar o Plasma ou o PC.
 - Inglês e português do Brasil, escolhidos nas configurações.
@@ -114,7 +118,9 @@ Cada *Bebi* (no popup, no ícone vermelho ou na notificação) soma um copo. Use
 | Agrupar avisos com até (0 = nunca) | 5 min |
 | Meta diária de copos | ligada, 8 copos |
 | Sempre mostrar segundos (`mm:ss`) | desligado |
-| Segurar avisos com app em tela cheia | ligado |
+| Repetir enquanto vencido a cada (0 = avisar uma vez) | 1 min |
+| Som (nunca / só ao repetir ou com atraso / sempre) | ao repetir ou com atraso |
+| Segurar avisos com app em tela cheia | ligado, no máximo 5 min (0 = até sair) |
 | Tempo de bloqueio ou suspensão que zera o *levantar* | 5 min |
 
 O idioma *Automático* segue o idioma da interface do sistema e usa inglês quando ele não é português.
